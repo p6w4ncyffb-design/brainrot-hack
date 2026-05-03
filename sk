@@ -1,0 +1,144 @@
+local OrionLib = loadstring(game:HttpGet('https://raw.githubusercontent.com/shlexware/Orion/main/source'))()
+
+local Players = game:GetService('Players')
+local RunService = game:GetService('RunService')
+local Workspace = game:GetService('Workspace')
+
+local player = Players.LocalPlayer
+local autoPickupEnabled = false
+
+local function getRootPart()
+    if not player.Character then
+        return nil
+    end
+    return player.Character:FindFirstChild('HumanoidRootPart')
+        or player.Character:FindFirstChild('Torso')
+        or player.Character:FindFirstChild('UpperTorso')
+end
+
+local function getPickupPart(item)
+    if not item then
+        return nil
+    end
+
+    if item:IsA('BasePart') then
+        return item
+    end
+
+    local handle = item:FindFirstChild('Handle')
+    if handle and handle:IsA('BasePart') then
+        return handle
+    end
+
+    for _, descendant in ipairs(item:GetDescendants()) do
+        if descendant:IsA('BasePart') then
+            return descendant
+        end
+    end
+
+    return nil
+end
+
+local function isBrainrot(item)
+    if not item then
+        return false
+    end
+
+    local name = item.Name:lower()
+    if name:find('brainrot') then
+        return true
+    end
+
+    local parent = item.Parent
+    if parent and parent.Name:lower():find('brainrot') then
+        return true
+    end
+
+    return false
+end
+
+local function tryPickup(item)
+    local root = getRootPart()
+    if not root or not item or not item.Parent then
+        return
+    end
+
+    local pickupPart = getPickupPart(item)
+    if not pickupPart then
+        return
+    end
+
+    if typeof(firetouchinterest) == 'function' then
+        firetouchinterest(pickupPart, root, 0)
+        task.wait(0.08)
+        firetouchinterest(pickupPart, root, 1)
+    else
+        root.CFrame = pickupPart.CFrame + Vector3.new(0, 3, 0)
+    end
+end
+
+local function scanForBrainrots()
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA('BasePart') and isBrainrot(obj) then
+            tryPickup(obj)
+        elseif obj:IsA('Model') and isBrainrot(obj) then
+            tryPickup(obj)
+        end
+    end
+end
+
+local Window = OrionLib:MakeWindow({
+    Name = 'Brainrot Hub',
+    HidePremium = true,
+    SaveConfig = true,
+    ConfigFolder = 'BrainrotHub',
+    ConfigFile = 'BrainrotHubConfig',
+})
+
+local MainTab = Window:MakeTab({
+    Name = 'Main',
+    Icon = 'rbxassetid://4483345998',
+    PremiumOnly = false,
+})
+
+MainTab:AddToggle({
+    Name = 'Auto Pickup Brainrots',
+    Default = false,
+    Callback = function(value)
+        autoPickupEnabled = value
+    end,
+})
+
+MainTab:AddButton({
+    Name = 'Destroy Menu',
+    Callback = function()
+        autoPickupEnabled = false
+        OrionLib:Destroy()
+    end,
+})
+
+MainTab:AddLabel({
+    Text = 'Toggle auto pickup and use Destroy Menu when done.',
+})
+
+task.spawn(function()
+    while task.wait(0.35) do
+        if autoPickupEnabled then
+            scanForBrainrots()
+        end
+    end
+end)
+
+Workspace.DescendantAdded:Connect(function(descendant)
+    if not autoPickupEnabled then
+        return
+    end
+
+    if isBrainrot(descendant) or (descendant.Parent and isBrainrot(descendant.Parent)) then
+        task.wait(0.1)
+        scanForBrainrots()
+    end
+end)
+
+print('Brainrot Hub loaded')
+'@
